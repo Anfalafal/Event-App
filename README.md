@@ -223,21 +223,3 @@ resources/
 routes/web.php                        all app routes
 database/migrations|seeders           schema + demo accounts
 ```
-
-## Secrets — what must never be committed
-
-| Path | Why |
-|---|---|
-| `.env`, `.env.*` (except `.env.example`) | APP_KEY, SMTP/app passwords, DB credentials |
-| `database/database.sqlite` | real users (hashed passwords), guests, attendance |
-| `storage/logs/*.log` | may contain stack traces and email content |
-| `vendor/`, `node_modules/` | dependencies — restore with `composer install` / `npm install` |
-| `public/build/` | compiled assets — restore with `npm run build` |
-| `bootstrap/cache/*.php`, `storage/framework/*` | caches and compiled views |
-
-These are all covered by `.gitignore` / `database/.gitignore`. Before committing anything sensitive, sanity check with:
-
-```bash
-git status --short
-git ls-files | grep -Ei '\.env|\.sqlite|\.log$'
-```

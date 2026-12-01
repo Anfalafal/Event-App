@@ -1,33 +1,33 @@
-# Undangan Tamu Event — Guest List & QR Check‑in
+# Undangan Tamu Event — Daftar Tamu & Check‑in QR
 
-A small Laravel application for managing event guest lists and checking guests in by scanning a QR code from a phone camera. Every guest gets a unique invitation email with an inline QR code; staff scan that code at the door and the app records attendance in real time.
+Aplikasi Laravel kecil untuk mengelola daftar tamu event dan melakukan check‑in tamu dengan memindai kode QR lewat kamera ponsel. Setiap tamu mendapat email undangan unik dengan kode QR di dalamnya; petugas memindai kode itu di pintu masuk dan aplikasi mencatat kehadiran secara real time.
 
-Indonesian UI, English docs.
+UI dan dokumentasi berbahasa Indonesia.
 
 ---
 
-## Overview
+## Ringkasan
 
-| Role | What they can do |
+| Peran | Yang bisa dilakukan |
 |---|---|
-| `Admin` | Create/edit events, add guests, send invitations, regenerate QR codes, see the attendance list, create `Petugas` accounts |
-| `Petugas` | Pick an event and scan QR codes (camera or manual search) to check guests in |
+| `Admin` | Membuat/mengedit event, menambah tamu, mengirim undangan, membuat ulang kode QR, melihat daftar kehadiran, membuat akun `Petugas` |
+| `Petugas` | Memilih event dan memindai kode QR (kamera atau pencarian manual) untuk check‑in tamu |
 
-Public registration is disabled — accounts are created by an admin from **Admin → Users**. A guest is only allowed into an event once; a second scan returns "sudah check-in" with the original timestamp.
+Pendaftaran publik dinonaktifkan — akun dibuat oleh admin lewat **Admin → Users**. Seorang tamu hanya boleh masuk ke sebuah event satu kali; pemindaian kedua menampilkan "sudah check-in" beserta waktu check‑in yang pertama.
 
 ---
 
-## Requirements
+## Kebutuhan
 
-- **PHP ≥ 8.3** with the **GD extension** enabled (QR codes are rendered as PNG through GD, no Imagick needed). Verified here on PHP 8.5.13.
+- **PHP ≥ 8.3** dengan ekstensi **GD** aktif (kode QR dirender sebagai PNG lewat GD, tidak perlu Imagick). Sudah diverifikasi di PHP 8.5.13.
 - **Composer**
 - **Node.js 20+** (Vite + Tailwind)
-- **SQLite** (default database; no server needed)
-- Optional but recommended: **Laravel Herd**, which provides PHP, Node and Mailpit on Windows/macOS.
+- **SQLite** (database bawaan; tidak perlu server)
+- Opsional tapi disarankan: **Laravel Herd**, yang menyediakan PHP, Node, dan Mailpit di Windows/macOS.
 
 ---
 
-## Installation
+## Instalasi
 
 ```bash
 composer install
@@ -37,39 +37,39 @@ cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
 
-npm run build        # or: npm run dev (keeps Vite watching)
+npm run build        # atau: npm run dev (Vite terus memantau perubahan)
 ```
 
-Then serve the app in one of two ways:
+Lalu jalankan aplikasi dengan salah satu cara:
 
-- **Herd** (what this project uses): the folder is linked as a site, so open <http://event-app.test>.
-- **Without Herd**:
+- **Herd** (yang dipakai proyek ini): folder ditautkan sebagai site, jadi buka <http://event-app.test>.
+- **Tanpa Herd**:
 
   ```bash
   php artisan serve          # http://127.0.0.1:8000
-  npm run dev                # second terminal, for CSS/JS
+  npm run dev                # terminal kedua, untuk CSS/JS
   ```
 
-`database/database.sqlite` is created by the migration step and is intentionally **not** committed, so a fresh clone starts with an empty database.
+`database/database.sqlite` dibuat oleh langkah migrasi dan sengaja **tidak** di-commit, sehingga hasil clone baru dimulai dengan database kosong.
 
 ---
 
-## Demo accounts
+## Akun demo
 
-After `php artisan migrate --seed`:
+Setelah `php artisan migrate --seed`:
 
-| Email | Password | Role |
+| Email | Kata sandi | Peran |
 |---|---|---|
 | `admin@example.test` | `password` | Admin |
 | `petugas@example.test` | `password` | Petugas |
 
-Create additional `Petugas` accounts from **Admin → Users**. Do not re-run `migrate --seed` on a database you want to keep — it will try to insert the same emails again.
+Buat akun `Petugas` tambahan dari **Admin → Users**. Jangan jalankan ulang `migrate --seed` pada database yang ingin dipertahankan — perintah itu akan mencoba memasukkan email yang sama lagi.
 
 ---
 
-## Mailpit (default mail setup)
+## Mailpit (pengaturan email bawaan)
 
-Herd runs **Mailpit** for you, and `.env.example` already points at it:
+Herd menjalankan **Mailpit** untuk Anda, dan `.env.example` sudah mengarah ke sana:
 
 ```dotenv
 MAIL_MAILER=smtp
@@ -83,69 +83,69 @@ MAIL_FROM_NAME="${APP_NAME}"
 ```
 
 - SMTP: `127.0.0.1:2525`
-- Web UI (where the mail actually appears): <http://127.0.0.1:8025>
+- UI web (tempat email muncul): <http://127.0.0.1:8025>
 
-Nothing is sent to a real inbox in this mode. Open the Mailpit UI to read the invitation email and see the QR code — the image is embedded inline through a CID attachment, so it shows up in the message body rather than as an external link.
+Pada mode ini tidak ada email yang dikirim ke kotak masuk sungguhan. Buka UI Mailpit untuk membaca email undangan dan melihat kode QR — gambarnya disematkan inline lewat lampiran CID, jadi tampil di badan pesan, bukan sebagai tautan eksternal.
 
-If you are not using Herd, run Mailpit yourself (for example `mailpit` from its release binary) and keep the same host/port.
+Jika tidak memakai Herd, jalankan Mailpit sendiri (misalnya `mailpit` dari binary rilisnya) dan gunakan host/port yang sama.
 
 ---
 
-## Queue worker (required for invitations)
+## Queue worker (wajib untuk undangan)
 
-Invitations are sent through a queued job (`App\Jobs\SendGuestInvitation`), and `QUEUE_CONNECTION=database`. **No email leaves the app until a worker is running.** Start one in a second terminal:
+Undangan dikirim lewat job antrean (`App\Jobs\SendGuestInvitation`), dan `QUEUE_CONNECTION=database`. **Tidak ada email yang keluar dari aplikasi sampai worker berjalan.** Jalankan worker di terminal kedua:
 
 ```bash
 php artisan queue:work
 ```
 
-Important habits:
+Kebiasaan penting:
 
-- **Restart the worker after changing `.env` or any PHP code**: `php artisan queue:restart`. A long-running `queue:work` process keeps the old code in memory; a stale worker is what previously produced emails with a black/empty QR code.
-- If the worker dies, invitations silently pile up in the `jobs` table. Check with `php artisan queue:monitor` or by inspecting `jobs` / `failed_jobs`.
-- Worker output can be logged for debugging:
+- **Restart worker setelah mengubah `.env` atau kode PHP apa pun**: `php artisan queue:restart`. Proses `queue:work` yang berjalan lama menyimpan kode lama di memori; worker yang usang inilah yang sebelumnya menghasilkan email dengan kode QR hitam/kosong.
+- Jika worker mati, undangan menumpuk diam-diam di tabel `jobs`. Periksa dengan `php artisan queue:monitor` atau lihat tabel `jobs` / `failed_jobs`.
+- Output worker bisa dicatat ke log untuk debugging:
 
   ```bash
   php artisan queue:work --tries=3 >> storage/logs/queue-worker.log 2>&1
   ```
 
-  (`*.log` is git-ignored.)
+  (`*.log` diabaikan oleh Git.)
 
-After a successful send the guest's `email_sent_at` column is stamped, and the invitation button shows the last send time.
+Setelah pengiriman berhasil, kolom `email_sent_at` milik tamu diisi, dan tombol undangan menampilkan waktu pengiriman terakhir.
 
 ---
 
-## Public URL with Expose (phone camera testing)
+## URL publik dengan Expose (uji kamera ponsel)
 
-A phone camera needs a **secure context (HTTPS)**, so `http://event-app.test` and `http://127.0.0.1:8000` are not enough to test scanning from a phone. Create a temporary public HTTPS URL:
+Kamera ponsel membutuhkan **secure context (HTTPS)**, jadi `http://event-app.test` dan `http://127.0.0.1:8000` tidak cukup untuk menguji pemindaian dari ponsel. Buat URL HTTPS publik sementara:
 
 ```bash
 cd C:\Users\ASUS\Herd\event-app
 herd share
 ```
 
-The URL is printed as `https://<random>.sharedwithexpose.com`. You can also read it from the tunnel API:
+URL ditampilkan dalam bentuk `https://<acak>.sharedwithexpose.com`. Anda juga bisa membacanya dari API tunnel:
 
 ```bash
 curl -s http://127.0.0.1:4040/api/tunnels
 ```
 
-Notes and gotchas:
+Catatan dan hal yang perlu diwaspadai:
 
-- **`trustProxies(at: '*')` in `bootstrap/app.php` is mandatory.** Without it, Laravel generates `http://` URLs behind the tunnel, form actions become mixed content, and the browser blocks the login/scan POST.
-- The URL **changes every session**, so don't bookmark it or put it in the README.
-- Free Expose sessions have a cooldown: after a session ends you may see `You've used your free session for now. Please wait 15 minutes before reconnecting`. Wait it out (no re-login needed; the token is cached) or upgrade.
-- The tunnel points at your local Herd site, so keep the queue worker running if you also want to send mail while testing.
-- Stop the tunnel with `Ctrl+C`; nothing in the repo depends on it.
+- **`trustProxies(at: '*')` di `bootstrap/app.php` wajib ada.** Tanpanya, Laravel menghasilkan URL `http://` di belakang tunnel, aksi form menjadi mixed content, dan browser memblokir POST login/scan.
+- URL **berubah di setiap sesi**, jadi jangan di-bookmark atau ditulis di README.
+- Sesi Expose gratis memiliki jeda: setelah sesi berakhir Anda mungkin melihat `You've used your free session for now. Please wait 15 minutes before reconnecting`. Tunggu saja (tidak perlu login ulang; token tersimpan) atau upgrade.
+- Tunnel mengarah ke site Herd lokal Anda, jadi biarkan queue worker tetap berjalan jika ingin mengirim email saat menguji.
+- Hentikan tunnel dengan `Ctrl+C`; tidak ada bagian repo yang bergantung padanya.
 
 ---
 
-## Sending real email through Gmail SMTP (optional)
+## Mengirim email sungguhan lewat Gmail SMTP (opsional)
 
-Useful for a demo where the invitation must land in a real inbox. Gmail requires an **App Password**, which in turn requires 2‑step verification on the Google account.
+Berguna untuk demo yang mengharuskan undangan masuk ke kotak masuk sungguhan. Gmail memerlukan **App Password**, yang mensyaratkan verifikasi 2 langkah aktif di akun Google.
 
-1. Google Account → Security → 2‑Step Verification (enable it) → **App passwords** → create one for "Mail".
-2. Edit `.env` (never commit it):
+1. Akun Google → Keamanan → Verifikasi 2 Langkah (aktifkan) → **Sandi aplikasi** → buat satu untuk "Mail".
+2. Edit `.env` (jangan pernah di-commit):
 
    ```dotenv
    MAIL_MAILER=smtp
@@ -158,68 +158,68 @@ Useful for a demo where the invitation must land in a real inbox. Gmail requires
    MAIL_FROM_NAME="${APP_NAME}"
    ```
 
-   Port `587` with `MAIL_SCHEME=null` means Laravel picks STARTTLS. (Use `465` with `MAIL_SCHEME=smtps` only if you must use implicit TLS.)
+   Port `587` dengan `MAIL_SCHEME=null` berarti Laravel memakai STARTTLS. (Gunakan `465` dengan `MAIL_SCHEME=smtps` hanya jika harus memakai implicit TLS.)
 
-3. Restart the worker so it picks up the new credentials: `php artisan queue:restart`.
-4. Quick check without touching the queue:
+3. Restart worker agar memakai kredensial baru: `php artisan queue:restart`.
+4. Cek cepat tanpa melibatkan antrean:
 
    ```bash
    php artisan tinker
    >>> Mail::raw('SMTP test', fn ($m) => $m->to('you@gmail.com')->subject('SMTP test'));
    ```
 
-5. Send a real invitation from **Admin → Event → Guests → Kirim undangan**.
-6. **Revoke the App Password afterwards** (Google Account → Security → App passwords), then restore your Mailpit block. A backup of the previous Mailpit `.env` may exist locally as `.env.mailpit.bak`; it is git-ignored and disposable once you are back on Mailpit.
+5. Kirim undangan sungguhan dari **Admin → Event → Guests → Kirim undangan**.
+6. **Cabut App Password setelahnya** (Akun Google → Keamanan → Sandi aplikasi), lalu kembalikan blok Mailpit Anda. Cadangan `.env` Mailpit sebelumnya mungkin ada secara lokal sebagai `.env.mailpit.bak`; file itu diabaikan Git dan boleh dihapus setelah Anda kembali ke Mailpit.
 
-`.env` is ignored by `.gitignore` (`.env*` with `!.env.example`). If credentials ever end up in a commit, rotate the password — removing it from a later commit does not remove it from history.
+`.env` diabaikan oleh `.gitignore` (`.env*` dengan `!.env.example`). Jika kredensial sempat masuk ke sebuah commit, ganti kata sandinya — menghapusnya di commit berikutnya tidak menghapusnya dari riwayat.
 
 ---
 
-## Scanning with a phone
+## Memindai dengan ponsel
 
-1. Log in as a petugas: `petugas@example.test` / `password`.
-2. Open **Petugas → Events**, pick the event of the day (events dated today are marked accordingly).
-3. Tap **Mulai scan** and allow the camera permission. The camera only works over HTTPS — on a phone, that means the Expose URL.
-4. Point at the QR code from the guest's invitation email (or the QR shown on the guest's admin page):
+1. Login sebagai petugas: `petugas@example.test` / `password`.
+2. Buka **Petugas → Events**, pilih event hari itu (event bertanggal hari ini diberi penanda).
+3. Ketuk **Mulai scan** dan izinkan akses kamera. Kamera hanya berfungsi lewat HTTPS — di ponsel, artinya memakai URL Expose.
+4. Arahkan ke kode QR dari email undangan tamu (atau QR yang tampil di halaman admin tamu tersebut):
 
-   | Result | Meaning |
+   | Hasil | Arti |
    |---|---|
-   | Green — "Check-in berhasil" | Guest checked in just now |
-   | Amber — "Sudah check-in" | Already checked in, with the previous timestamp |
-   | Red — "QR tidak dikenali" | Token unknown / from another event |
+   | Hijau — "Check-in berhasil" | Tamu baru saja check‑in |
+   | Kuning — "Sudah check-in" | Sudah check‑in sebelumnya, beserta waktunya |
+   | Merah — "QR tidak dikenali" | Token tidak dikenal / berasal dari event lain |
 
-5. If the camera is unavailable or the code is damaged, use the **manual search** field (name or code) on the same screen and check the guest in from the list.
+5. Jika kamera tidak tersedia atau kode rusak, gunakan kolom **pencarian manual** (nama atau kode) di layar yang sama lalu check‑in tamu dari daftar.
 
-Duplicate scans of the same token are debounced for a few seconds so one QR does not produce repeated POSTs.
+Pemindaian berulang pada token yang sama diredam selama beberapa detik agar satu QR tidak menghasilkan POST berulang.
 
 ---
 
-## Tests
+## Pengujian
 
 ```bash
 php artisan test
 ```
 
-The suite covers authentication/roles, event and guest CRUD, QR generation, invitation dispatch, and the scan/check-in endpoint (currently 35 tests / 89 assertions). Tests run against an in-memory SQLite database with the `array` mailer and `sync` queue (see `phpunit.xml`), so they do not touch your local database or send mail.
+Rangkaian tes mencakup autentikasi/peran, CRUD event dan tamu, pembuatan QR, pengiriman undangan, dan endpoint scan/check‑in (saat ini 35 tes / 89 assertion). Tes berjalan pada database SQLite in-memory dengan mailer `array` dan queue `sync` (lihat `phpunit.xml`), sehingga tidak menyentuh database lokal Anda dan tidak mengirim email.
 
 ---
 
-## Project layout
+## Struktur proyek
 
 ```
 app/
   Enums/Role.php                      admin | petugas
-  Http/Controllers/Admin/             events, guests, invitations, users
-  Http/Controllers/Petugas/ScanController.php   scan page, check-in POST, search
-  Http/Middleware/EnsureRole.php      registered as the `role` middleware
-  Jobs/SendGuestInvitation.php        queued send, stamps email_sent_at
-  Mail/GuestInvitation.php            invitation mailable
+  Http/Controllers/Admin/             event, tamu, undangan, user
+  Http/Controllers/Petugas/ScanController.php   halaman scan, POST check-in, pencarian
+  Http/Middleware/EnsureRole.php      terdaftar sebagai middleware `role`
+  Jobs/SendGuestInvitation.php        pengiriman terantre, mengisi email_sent_at
+  Mail/GuestInvitation.php            mailable undangan
   Models/                             User, Event, Guest, Attendance (pivot)
-  Services/QrCodeService.php          QR matrix → PNG via GD
+  Services/QrCodeService.php          matriks QR → PNG lewat GD
 resources/
-  js/scan.js                          html5-qrcode camera flow
+  js/scan.js                          alur kamera html5-qrcode
   views/admin/…, views/petugas/…      UI
-  views/emails/guest-invitation.blade.php   inline CID QR
-routes/web.php                        all app routes
-database/migrations|seeders           schema + demo accounts
+  views/emails/guest-invitation.blade.php   QR inline CID
+routes/web.php                        semua rute aplikasi
+database/migrations|seeders           skema + akun demo
 ```

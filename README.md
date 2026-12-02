@@ -29,6 +29,15 @@ Pendaftaran publik dinonaktifkan — akun dibuat oleh admin lewat **Admin → Us
 
 ## Instalasi
 
+Clone repositori lalu masuk ke foldernya:
+
+```bash
+git clone https://github.com/Anfalafal/Event-App.git
+cd Event-App
+```
+
+Selanjutnya jalankan semua perintah di bawah ini dari dalam folder proyek:
+
 ```bash
 composer install
 npm install
@@ -50,7 +59,11 @@ Lalu jalankan aplikasi dengan salah satu cara:
   npm run dev                # terminal kedua, untuk CSS/JS
   ```
 
-`database/database.sqlite` dibuat oleh langkah migrasi dan sengaja **tidak** di-commit, sehingga hasil clone baru dimulai dengan database kosong.
+`database/database.sqlite` sengaja **tidak** di-commit, jadi hasil clone baru dimulai dengan database kosong. Langkah migrasi akan membuat file itu setelah Anda menjawab `yes` pada pertanyaan `Would you like to create it?`; jika migrasi dijalankan non-interaktif (misalnya dengan `--no-interaction`), buat filenya lebih dulu:
+
+```bash
+touch database/database.sqlite
+```
 
 ---
 
@@ -62,6 +75,8 @@ Setelah `php artisan migrate --seed`:
 |---|---|---|
 | `admin@example.test` | `password` | Admin |
 | `petugas@example.test` | `password` | Petugas |
+
+Seeder hanya membuat dua akun di atas — belum ada event maupun tamu. Setelah login sebagai admin, buat event pertama di **Admin → Events**, tambahkan tamu di dalamnya, lalu kirim undangan.
 
 Buat akun `Petugas` tambahan dari **Admin → Users**. Jangan jalankan ulang `migrate --seed` pada database yang ingin dipertahankan — perintah itu akan mencoba memasukkan email yang sama lagi.
 
@@ -102,7 +117,7 @@ php artisan queue:work
 Kebiasaan penting:
 
 - **Restart worker setelah mengubah `.env` atau kode PHP apa pun**: `php artisan queue:restart`. Proses `queue:work` yang berjalan lama menyimpan kode lama di memori; worker yang usang inilah yang sebelumnya menghasilkan email dengan kode QR hitam/kosong.
-- Jika worker mati, undangan menumpuk diam-diam di tabel `jobs`. Periksa dengan `php artisan queue:monitor` atau lihat tabel `jobs` / `failed_jobs`.
+- Jika worker mati, undangan menumpuk diam-diam di tabel `jobs`. Periksa dengan `php artisan queue:monitor default --max=1000` atau lihat tabel `jobs` / `failed_jobs`.
 - Output worker bisa dicatat ke log untuk debugging:
 
   ```bash
@@ -120,9 +135,10 @@ Setelah pengiriman berhasil, kolom `email_sent_at` milik tamu diisi, dan tombol 
 Kamera ponsel membutuhkan **secure context (HTTPS)**, jadi `http://event-app.test` dan `http://127.0.0.1:8000` tidak cukup untuk menguji pemindaian dari ponsel. Buat URL HTTPS publik sementara:
 
 ```bash
-cd C:\Users\ASUS\Herd\event-app
 herd share
 ```
+
+Jalankan perintah itu dari dalam folder proyek hasil clone.
 
 URL ditampilkan dalam bentuk `https://<acak>.sharedwithexpose.com`. Anda juga bisa membacanya dari API tunnel:
 
